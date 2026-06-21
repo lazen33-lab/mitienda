@@ -94,7 +94,7 @@ async function dbAllByIndex(storeName, indexName, value) {
 }
 
 function formatCurrency(n) {
-  return '$' + parseFloat(n).toFixed(2);
+  return '$' + Math.round(parseFloat(n)).toLocaleString('es-CL');
 }
 
 function todayStr() {
