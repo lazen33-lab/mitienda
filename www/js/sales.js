@@ -186,11 +186,53 @@ async function confirmSale(e) {
     total: total,
     costo_total: fifo.costoTotal,
     ganancia: ganancia,
+    lotes_usados: fifo.usos,
     fecha: new Date().toISOString()
   };
-  await dbAdd('ventas', venta);
+  const ventaId = await dbAdd('ventas', venta);
 
   selectedProductId = null;
-  showToast(`Venta registrada: ${qty}x ${producto.nombre}`);
+  mostrarComprobante(venta, ventaId);
   renderSell();
+}
+
+function mostrarComprobante(venta, ventaId) {
+  const margen = venta.total > 0 ? ((venta.ganancia || 0) / venta.total * 100) : 0;
+  showModal(`
+    <div class="modal-header">
+      <h2>Comprobante</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="comprobante">
+      <div style="text-align:center;margin-bottom:12px">
+        <h3 style="font-size:16px">Venta #${ventaId}</h3>
+        <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">${formatDateTime(venta.fecha)}</div>
+      </div>
+      <div class="comprobante-line">
+        <span>Producto</span>
+        <span style="font-weight:600">${escapeHtml(venta.producto_nombre)}</span>
+      </div>
+      <div class="comprobante-line">
+        <span>Cantidad</span>
+        <span>${venta.cantidad} uds</span>
+      </div>
+      <div class="comprobante-line">
+        <span>Precio unitario</span>
+        <span>${formatCurrency(venta.precio_unitario)}</span>
+      </div>
+      <div class="comprobante-line" style="border-top:2px solid var(--primary);padding-top:8px;margin-top:8px">
+        <span style="font-weight:700">Total</span>
+        <span style="font-weight:700;color:var(--primary)">${formatCurrency(venta.total)}</span>
+      </div>
+      <div class="comprobante-line">
+        <span style="color:var(--text-secondary)">Costo</span>
+        <span style="color:var(--text-secondary)">${formatCurrency(venta.costo_total || 0)}</span>
+      </div>
+      <div class="comprobante-line">
+        <span style="font-weight:600">Ganancia</span>
+        <span style="font-weight:600;color:${(venta.ganancia || 0) >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatCurrency(venta.ganancia || 0)} (${margen.toFixed(1)}%)</span>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="closeModal()" style="margin-top:12px">Cerrar</button>
+  `);
 }

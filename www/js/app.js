@@ -6,7 +6,22 @@ const views = {
 
 let currentView = '';
 
+function toggleDarkMode() {
+  const html = document.documentElement;
+  html.classList.toggle('dark');
+  localStorage.setItem('darkMode', html.classList.contains('dark'));
+  const btn = document.getElementById('dark-toggle');
+  if (btn) btn.textContent = html.classList.contains('dark') ? '☀️' : '🌙';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  const saved = localStorage.getItem('darkMode');
+  if (saved === 'true') {
+    document.documentElement.classList.add('dark');
+  }
+  const toggleBtn = document.getElementById('dark-toggle');
+  if (toggleBtn) toggleBtn.textContent = saved === 'true' ? '☀️' : '🌙';
+
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => navigate(btn.dataset.view));
   });

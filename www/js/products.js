@@ -176,18 +176,24 @@ async function showProductDetail(id) {
     <h3 style="font-size:15px;font-weight:600;margin-bottom:8px">Historial de compras</h3>
     ${compras.length === 0 ? '<p style="color:var(--text-secondary);font-size:14px">Sin compras registradas.</p>' : `
       <div style="background:var(--bg);border-radius:8px;overflow:hidden;margin-bottom:12px">
-        ${compras.map(c => `
+        ${compras.map(c => {
+          const disp = c.cantidad - c.unidades_restantes;
+          return `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);font-size:14px">
-            <div>
+            <div style="flex:1">
               <div style="font-weight:600">${formatDateTime(c.fecha)}</div>
               <div style="color:var(--text-secondary);font-size:13px">${c.cantidad}uds × ${formatCurrency(c.precio_unitario)}</div>
             </div>
-            <div style="text-align:right">
+            <div style="text-align:right;margin-right:8px">
               <div style="font-weight:600">Quedan: ${c.unidades_restantes}</div>
               <div style="color:var(--text-secondary);font-size:13px">Total: ${formatCurrency(c.cantidad * c.precio_unitario)}</div>
             </div>
-          </div>
-        `).join('')}
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <button class="btn btn-sm btn-outline" onclick="editarCompra(${c.id})" style="font-size:12px;padding:2px 8px">Editar</button>
+              ${disp === 0 ? `<button class="btn btn-sm btn-danger" onclick="eliminarCompra(${c.id})" style="font-size:12px;padding:2px 8px">Eliminar</button>` : `<span style="font-size:11px;color:var(--text-secondary)">${disp} vend.</span>`}
+            </div>
+          </div>`;
+        }).join('')}
       </div>
     `}
     <div style="display:flex;gap:8px">
@@ -326,6 +332,78 @@ async function updateProduct(e, id) {
   closeModal();
   renderProducts();
   showToast('Producto actualizado');
+}
+
+function editarCompra(id) {
+  closeModal();
+  dbGet('compras', id).then(c => {
+    showModal(`
+      <div class="modal-header">
+        <h2>Editar Compra</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <form id="purchase-form" onsubmit="guardarEditarCompra(event, ${id})">
+        <div class="form-group">
+          <label>Cantidad</label>
+          <input type="number" id="pur-qty" value="${c.cantidad}" min="1" step="1" required>
+        </div>
+        <div class="form-group">
+          <label>Precio unitario ($)</label>
+          <input type="number" id="pur-price" value="${c.precio_unitario}" min="0" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="pur-date" value="${c.fecha.slice(0, 10)}" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+      </form>
+    `);
+    setTimeout(() => document.getElementById('pur-qty').focus(), 300);
+  });
+}
+
+async function guardarEditarCompra(e, id) {
+  e.preventDefault();
+  const qty = parseInt(document.getElementById('pur-qty').value);
+  const price = parseFloat(document.getElementById('pur-price').value);
+  const fecha = document.getElementById('pur-date').value;
+  if (!qty || !price || !fecha) return;
+
+  const compra = await dbGet('compras', id);
+  const diff = qty - compra.cantidad;
+  compra.cantidad = qty;
+  compra.precio_unitario = price;
+  compra.unidades_restantes += diff;
+  if (compra.unidades_restantes < 0) compra.unidades_restantes = 0;
+  compra.fecha = fecha;
+  await dbPut('compras', compra);
+  closeModal();
+  renderProducts();
+  showToast('Compra actualizada');
+}
+
+function eliminarCompra(id) {
+  closeModal();
+  dbGet('compras', id).then(c => {
+    showModal(`
+      <div class="modal-header">
+        <h2>Eliminar Compra</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <p style="margin-bottom:16px">¿Eliminar esta compra de ${c.cantidad}uds × ${formatCurrency(c.precio_unitario)}?</p>
+      <div class="confirm-buttons">
+        <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" onclick="confirmarEliminarCompra(${id})">Eliminar</button>
+      </div>
+    `);
+  });
+}
+
+async function confirmarEliminarCompra(id) {
+  await dbDelete('compras', id);
+  closeModal();
+  renderProducts();
+  showToast('Compra eliminada');
 }
 
 function deleteProduct(id) {

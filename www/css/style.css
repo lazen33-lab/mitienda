@@ -21,6 +21,15 @@
   --header-height: 56px;
 }
 
+.dark {
+  --bg: #121212;
+  --surface: #1e1e1e;
+  --text: #e0e0e0;
+  --text-secondary: #9e9e9e;
+  --border: #333333;
+  --shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
 html, body {
   height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -589,4 +598,28 @@ input[type="file"]::file-selector-button {
   font-weight: 600;
   cursor: pointer;
   margin-right: 8px;
+}
+
+/* Dark mode toggle */
+.dark-toggle-btn {
+  background: none;
+  border: none;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  color: white;
+}
+
+/* Comprobante */
+.comprobante {
+  padding: 8px 0;
+}
+
+.comprobante-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 14px;
 }

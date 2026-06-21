@@ -63,7 +63,10 @@ async function renderReports() {
             <div class="sale-item">
               <div class="sale-header">
                 <span class="sale-product">${escapeHtml(v.producto_nombre)}</span>
-                <span class="sale-total">${formatCurrency(v.total)}</span>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="sale-total">${formatCurrency(v.total)}</span>
+                  <button class="btn btn-sm btn-outline" onclick="eliminarVenta(${v.id})" style="font-size:12px;padding:2px 8px;color:var(--danger);border-color:var(--danger)">✕</button>
+                </div>
               </div>
               <div class="sale-details">
                 ${v.cantidad} x ${formatCurrency(v.precio_unitario)}
@@ -124,6 +127,42 @@ function mostrarLimpiarDatos() {
       <button class="btn btn-danger" onclick="confirmarLimpiarDatos()">Borrar todo</button>
     </div>
   `);
+}
+
+function eliminarVenta(id) {
+  dbGet('ventas', id).then(v => {
+    showModal(`
+      <div class="modal-header">
+        <h2>Eliminar Venta</h2>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <p style="margin-bottom:16px">¿Eliminar venta de <strong>${escapeHtml(v.producto_nombre)}</strong> (${v.cantidad}uds × ${formatCurrency(v.precio_unitario)})? Se repondrá el stock de los lotes.</p>
+      <div class="confirm-buttons">
+        <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-danger" onclick="confirmarEliminarVenta(${id})">Eliminar</button>
+      </div>
+    `);
+  });
+}
+
+async function confirmarEliminarVenta(id) {
+  const venta = await dbGet('ventas', id);
+  if (!venta) return;
+
+  if (venta.lotes_usados) {
+    for (const uso of venta.lotes_usados) {
+      const batch = await dbGet('compras', uso.batchId);
+      if (batch) {
+        batch.unidades_restantes += uso.unidades;
+        await dbPut('compras', batch);
+      }
+    }
+  }
+
+  await dbDelete('ventas', id);
+  closeModal();
+  renderReports();
+  showToast('Venta eliminada y stock repuesto');
 }
 
 async function confirmarLimpiarDatos() {
